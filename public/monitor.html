@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTC · SOL Entry Monitor — Capitulation Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060810;--bg1:#0b0f1a;--bg2:#101623;--bg3:#161d2e;--bg4:#1c2538;
+  --bd:rgba(255,255,255,.06);--bd2:rgba(255,255,255,.12);
+  --txt:#d4dce8;--txt2:#8698ad;--txt3:#4a5c72;
+  --green:#00e5a0;--red:#ff3c5c;--amber:#ffb800;--blue:#2dd4ff;--purple:#b06eff;
+  --greenD:rgba(0,229,160,.12);--redD:rgba(255,60,92,.12);--amberD:rgba(255,184,0,.12);--blueD:rgba(45,212,255,.10);
+  --mono:'JetBrains Mono',monospace;--sans:'IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.mono{font-family:var(--mono)}
+#wrap{max-width:1180px;margin:0 auto;padding-bottom:60px}
+
+/* insight bar */
+#ibar{display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--bg1);border-bottom:1px solid var(--bd2);position:sticky;top:0;z-index:100}
+.ldot{width:9px;height:9px;border-radius:50%;flex-shrink:0;animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.ldot.g{background:var(--green);box-shadow:0 0 8px var(--green)}.ldot.a{background:var(--amber);box-shadow:0 0 8px var(--amber)}.ldot.r{background:var(--red);box-shadow:0 0 8px var(--red)}
+#itxt{font-family:var(--mono);font-size:11px;letter-spacing:.02em;flex:1;color:var(--txt)}
+#clk{font-family:var(--mono);font-size:10px;color:var(--txt3);flex-shrink:0}
+
+/* price strip */
+#pstrip{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--bd2);background:var(--bg1)}
+.pcell{padding:13px 16px;border-right:1px solid var(--bd)}
+.pcell:last-child{border-right:none}
+.psym{font-family:var(--mono);font-size:10px;color:var(--txt3);letter-spacing:.14em}
+.pbig{font-family:var(--mono);font-size:clamp(19px,3.4vw,26px);font-weight:700;line-height:1.25}
+.pmeta{font-family:var(--mono);font-size:10px;color:var(--txt3)}
+.up{color:var(--green)!important}.dn{color:var(--red)!important}
+
+/* sections */
+section{padding:20px 16px 4px}
+h2{font-size:13px;letter-spacing:.16em;color:var(--txt2);font-weight:600;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+h2 .age{font-family:var(--mono);font-size:9px;color:var(--txt3);letter-spacing:.03em;text-transform:none;font-weight:400}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+
+/* verdict cards */
+.vcard{background:var(--bg2);border:1px solid var(--bd2);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.vcard .chip{flex-shrink:0;margin-top:2px}
+.vcard b{font-size:13.5px}
+.vcard p{font-size:12px;color:var(--txt2);margin-top:3px;line-height:1.55}
+.chip{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.chip.on{background:var(--greenD);color:var(--green);border:1px solid rgba(0,229,160,.35)}
+.chip.off{background:var(--redD);color:var(--red);border:1px solid rgba(255,60,92,.35)}
+.chip.wait{background:var(--amberD);color:var(--amber);border:1px solid rgba(255,184,0,.35)}
+.chip.info{background:var(--blueD);color:var(--blue);border:1px solid rgba(45,212,255,.3)}
+
+/* tiles */
+.tile{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;position:relative}
+.tile .tt{font-size:11px;color:var(--txt2);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tile .val{font-family:var(--mono);font-size:19px;font-weight:700;margin:4px 0 2px}
+.tile .sub{font-family:var(--mono);font-size:10px;color:var(--txt3);line-height:1.6}
+.tile .why{font-size:11px;color:var(--txt2);margin-top:7px;line-height:1.5;border-top:1px solid var(--bd);padding-top:7px}
+.bar{height:5px;background:var(--bg4);border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+
+/* tranche tables */
+.tr-table{width:100%;border-collapse:collapse;background:var(--bg2);border:1px solid var(--bd2);border-radius:10px;overflow:hidden}
+.tr-table th{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--txt3);text-align:left;padding:9px 12px;background:var(--bg1);font-weight:500}
+.tr-table td{font-size:12px;padding:11px 12px;border-top:1px solid var(--bd);vertical-align:top;line-height:1.5}
+.tr-table td.sz{font-family:var(--mono);font-weight:700;white-space:nowrap}
+.tr-table td .lvl{font-family:var(--mono);font-size:11.5px;color:var(--txt)}
+.tr-table td .why{color:var(--txt2);font-size:11px;margin-top:3px}
+.tblwrap{overflow-x:auto;border-radius:10px}
+
+/* charts */
+.chartbox{background:var(--bg2);border:1px solid var(--bd2);border-radius:10px;padding:12px 8px 4px}
+.chartbox .ct{font-size:11.5px;color:var(--txt2);font-weight:600;padding:0 8px 4px;display:flex;justify-content:space-between}
+.chartbox .ct span{font-family:var(--mono);font-size:9.5px;color:var(--txt3);font-weight:400}
+svg text{font-family:var(--mono)}
+.tipbox{position:absolute;pointer-events:none;background:var(--bg4);border:1px solid var(--bd2);border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:10px;line-height:1.7;display:none;z-index:50;white-space:nowrap}
+
+/* glossary */
+details{background:var(--bg2);border:1px solid var(--bd);border-radius:9px;margin-bottom:8px}
+summary{cursor:pointer;padding:11px 14px;font-size:12.5px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::after{content:'+';font-family:var(--mono);color:var(--txt3)}
+details[open] summary::after{content:'–'}
+details .body{padding:0 14px 12px;font-size:12px;color:var(--txt2);line-height:1.65}
+details .body b{color:var(--txt)}
+.term{color:var(--blue);border-bottom:1px dashed rgba(45,212,255,.4);cursor:help}
+
+/* rules */
+.rule{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:12px;line-height:1.55}
+.rule:last-child{border-bottom:none}
+.rule .ic{font-family:var(--mono);flex-shrink:0;font-weight:700}
+.note{font-size:11px;color:var(--txt3);line-height:1.6;margin-top:10px}
+.srcs{font-size:10.5px;color:var(--txt3);line-height:1.8;padding:16px;border-top:1px solid var(--bd)}
+</style>
+</head>
+<body>
+<div id="wrap">
+
+<div id="ibar"><span class="ldot a" id="idot"></span><span id="itxt">loading…</span><span id="clk"></span></div>
+
+<div id="pstrip">
+  <div class="pcell"><div class="psym">BTC/USDT</div><div class="pbig" id="btcP">—</div><div class="pmeta"><span id="btcChg">—</span> 24h · <span id="btcDD">—</span> vs ATH</div></div>
+  <div class="pcell"><div class="psym">SOL/USDT</div><div class="pbig" id="solP">—</div><div class="pmeta"><span id="solChg">—</span> 24h · <span id="solDD">—</span> vs ATH</div></div>
+  <div class="pcell"><div class="psym">SOL/BTC · DATA</div><div class="pbig" id="ratioP" style="font-size:clamp(15px,2.6vw,20px)">—</div><div class="pmeta">price age <span id="age">—</span> · on-chain <span id="ocAsof">18 Aug (frozen)</span></div></div>
+</div>
+
+<section>
+  <h2>Action now <span class="age">recomputed live from the plan's rules</span></h2>
+  <div class="grid3" id="verdicts"></div>
+</section>
+
+<section>
+  <h2>BTC — trigger board <span class="age" id="btcAge"></span></h2>
+  <div class="grid3" id="btcTiles"></div>
+</section>
+
+<section>
+  <h2>BTC — tranche plan <span class="age">% of intended long-term BTC allocation</span></h2>
+  <div class="tblwrap"><table class="tr-table" id="btcTr"></table></div>
+</section>
+
+<section>
+  <h2>SOL — trigger board</h2>
+  <div class="grid3" id="solTiles"></div>
+</section>
+
+<section>
+  <h2>SOL — tranche plan <span class="age">% of intended long-term SOL allocation — keep SOL smaller than BTC</span></h2>
+  <div class="tblwrap"><table class="tr-table" id="solTr"></table></div>
+</section>
+
+<section>
+  <h2>Charts — price vs plan levels</h2>
+  <div class="grid2">
+    <div class="chartbox" style="position:relative"><div class="ct">BTC · 1y daily <span>bands = buy zones · lines = triggers</span></div><div id="btcChart"></div><div class="tipbox" id="btcTip"></div></div>
+    <div class="chartbox" style="position:relative"><div class="ct">SOL · 1y daily <span>green band = starter dip · lines = core triggers</span></div><div id="solChart"></div><div class="tipbox" id="solTip"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>On-chain state <span class="age">live via bitcoin-data.com · refreshed hourly · badges show each value's source</span></h2>
+  <div class="grid3" id="ocTiles"></div>
+  <div class="tile" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end">
+    <div><div class="tt">Manual update — weekly SOPR</div><input id="inSopr" class="mono" type="number" step="0.001" placeholder="e.g. 1.002" style="margin-top:6px;background:var(--bg4);border:1px solid var(--bd2);border-radius:6px;color:var(--txt);padding:7px 10px;font-size:13px;width:130px"></div>
+    <div><div class="tt">VanEck count (x/12)</div><input id="inCount" class="mono" type="number" min="0" max="12" step="1" placeholder="e.g. 8" style="margin-top:6px;background:var(--bg4);border:1px solid var(--bd2);border-radius:6px;color:var(--txt);padding:7px 10px;font-size:13px;width:90px"></div>
+    <button onclick="setOverride()" style="background:var(--blueD);border:1px solid rgba(45,212,255,.35);color:var(--blue);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:6px;padding:8px 16px;cursor:pointer">APPLY</button>
+    <div class="note" style="margin:0;flex:1;min-width:200px">Emergency override only — normally everything loads live. If a feed ever fails (badge shows FROZEN), cross-check <a href="https://bitview.space" target="_blank">bitview.space</a> or the latest <a href="https://www.vaneck.com/us/en/blogs/digital-assets/" target="_blank">VanEck ChainCheck</a> and type values here; they're kept in the page URL so a bookmark remembers them. Apply with both fields empty to return to live feeds.</div>
+  </div>
+  <p class="note">Cross-check sources: <a href="https://bitview.space" target="_blank">bitview.space</a> · <a href="https://charts.checkonchain.com" target="_blank">checkonchain.com</a> · <a href="https://farside.co.uk/btc/" target="_blank">farside.co.uk</a> (ETF flows — no public API, worth a weekly glance) · <a href="https://www.vaneck.com/us/en/blogs/digital-assets/" target="_blank">VanEck ChainCheck</a> (their monthly 12-indicator count; this page's 5-vote causal index is the live equivalent driving the state machine).</p>
+</section>
+
+<section>
+  <h2>Rules of engagement</h2>
+  <div class="tile" id="rules"></div>
+</section>
+
+<section>
+  <h2>Glossary — the terms, in plain language</h2>
+  <div id="gloss"></div>
+</section>
+
+<div class="srcs" id="foot"></div>
+</div>
+
+<script>
+/*BAKED*/
+const BAKED = {"stamp":"2026-08-19","btc":{"t0":"2025-06-26","c":[106947.1,107047.6,107296.8,108356.9,107146.5,105681.1,108849.6,109584.8,107984.2,108198.1,109203.8,108262.9,108923.0,111234.0,116010.0,117527.7,117420.0,119086.6,119841.2,117758.1,118630.4,119177.6,117924.8,117840.0,117265.1,117380.4,119954.4,118756.0,118341.0,117614.3,117920.0,119415.6,118062.3,117950.8,117840.3,115764.1,113297.9,112546.4,114208.8,115055.0,114129.8,114992.3,117472.0,116674.7,116462.2,119294.0,118686.0,120134.1,123306.4,118295.1,117342.1,117380.7,117405.0,116227.1,112872.9,114271.2,112500.0,116936.0,115438.1,113493.6,110112.0,111763.2,111262.0,112566.9,108377.4,108816.3,108246.4,109237.4,111240.0,111705.7,110730.9,110660.0,110188.0,111137.3,112065.2,111546.4,113960.0,115482.7,116029.4,115918.3,115268.0,115349.7,116789.0,116447.6,117073.5,115632.4,115685.6,115232.3,112651.0,111998.8,113307.0,108994.5,109643.5,109635.9,112163.9,114312.0,114048.9,118595.0,120529.4,122232.0,122391.0,123482.3,124658.5,121332.9,123306.0,121662.4,112774.5,110644.4,114958.8,115166.0,113028.1,110763.3,108194.3,106431.7,107185.0,108642.8,110532.1,108297.7,107567.4,110078.2,111004.9,111646.3,114559.4,114107.6,112898.4,110021.3,108322.9,109608.0,110098.1,110540.7,106583.0,101497.2,103885.2,101346.0,103339.1,102312.9,104723.0,106011.1,103059.0,101654.4,99692.0,94594.0,95596.2,94261.4,92215.1,92960.8,91555.0,86637.2,85129.4,84739.7,86830.0,88300.0,87370.0,90484.0,91333.9,90890.7,90802.4,90360.0,86286.0,91277.9,93429.9,92078.1,89330.0,89236.8,90395.3,90634.3,92678.8,92015.4,92513.4,90268.4,90240.0,88172.2,86432.1,87863.4,86243.2,85516.4,88136.9,88360.9,88658.9,88620.8,87486.0,87669.4,87225.3,87369.6,87877.0,87952.7,87237.1,88485.5,87648.2,88839.0,89995.1,90628.0,91529.7,93859.7,93748.0,91364.2,91100.0,90641.3,90504.7,91013.6,91296.2,95414.0,96951.8,95604.8,95550.9,95147.8,93673.1,92631.0,88427.7,89454.7,89559.7,89600.3,89225.3,86670.4,88347.1,89250.0,89300.0,84650.2,84260.5,78741.1,76968.2,78738.6,75770.2,73165.8,62909.9,70580.3,69289.4,70330.4,70138.0,68841.3,67082.5,66272.2,68854.0,69822.9,68832.6,68892.4,67503.5,66461.0,67003.7,68020.0,67975.9,67643.4,64656.0,64058.2,67988.0,67485.2,65872.1,66973.3,65776.5,68830.1,68338.0,72666.8,70890.7,68114.0,67262.9,65971.2,68432.2,69948.6,70191.9,70541.3,70930.0,71211.9,72815.2,74884.7,73909.4,71246.5,69930.0,70510.7,68918.1,67859.0,70906.4,70556.7,71336.5,68820.3,66407.3,66377.0,66010.9,66797.4,68284.5,68113.9,66902.0,66964.3,67300.4,69034.2,68853.7,71924.2,71069.9,71788.0,72962.7,73043.2,70741.0,74418.0,74131.6,74810.0,75154.3,77072.0,75691.8,73801.8,75841.0,76336.1,78178.2,78257.5,77437.1,77625.0,78657.6,77371.3,76342.8,75780.0,76346.6,78231.1,78686.9,78568.6,79861.0,80905.5,81447.0,80006.0,80193.2,80678.4,82210.1,81745.6,80504.5,79313.6,81090.0,79113.2,78148.1,77457.7,77001.9,76834.4,77552.2,77615.5,75539.5,76752.0,77065.0,77322.0,75930.0,74449.3,73617.5,73460.8,73884.4,73674.4,71408.9,66760.8,64142.8,63886.0,61056.5,60884.6,63332.0,63086.0,61730.0,61511.0,63626.0,63580.0,64458.0,65746.4,66328.7,65675.0,64509.4,62958.0,63543.9,64298.0,63312.0,64020.0,62734.6,61078.0,59794.0,60097.3,60029.0,59577.0,60260.2,58624.7,60024.0,61560.0,62583.3,63144.0,63650.0,64042.0,63364.0,62290.0,63230.0,64161.7,63819.0,63780.0,62334.5,65044.0,64756.3,63830.2,63931.7,64834.2,64722.5,65255.5,66556.2,66114.5,65099.0,64140.0,64375.0,65400.0,63755.9,63915.0,63984.3,64780.0,62887.9,62823.6,63570.0,63520.0,64106.6,64665.2,64323.6,64923.2,64962.6,64901.6,63970.0,63600.0,63480.0,63490.9,63043.6,63086.0,62900.0,64532.1,64725.4,64503.7]},"sol":{"t0":"2025-06-26","c":[139.06,142.09,150.72,153.32,154.81,146.88,152.27,152.36,147.7,147.55,151.86,148.88,151.67,157.05,164.34,162.93,160.69,161.15,162.21,163.98,173.63,175.87,177.28,176.96,181.43,195.72,205.7,189.4,182.87,186.76,184.88,188.64,183.11,181.48,177.77,172.22,162.71,158.48,161.97,169.55,164.09,168.09,175.36,176.78,179.95,182.66,174.84,191.78,201.51,192.47,185.72,189.6,190.99,182.94,176.22,187.94,180.29,200.69,204.14,205.98,187.2,195.86,202.95,214.43,205.08,202.7,200.62,197.32,209.65,210.77,202.32,203.36,200.16,206.35,214.11,217.21,224.07,228.73,242.18,242.38,239.76,234.31,236.96,244.84,247.5,238.53,239.48,236.16,220.38,213.3,211.6,192.74,205.17,203.46,210.83,212.75,208.68,222.04,234.74,232.84,227.86,228.56,232.35,219.97,229.02,220.93,188.43,177.62,197.0,208.69,202.44,193.84,184.85,181.96,187.56,187.86,189.71,185.63,180.12,191.35,193.59,193.84,200.03,198.7,194.15,193.88,184.69,187.21,186.35,187.71,166.06,155.03,162.37,155.28,161.79,158.02,164.53,167.31,154.63,153.42,144.73,138.92,139.61,137.17,130.99,140.69,137.06,133.67,128.68,127.59,130.58,138.44,138.96,143.02,140.85,137.33,135.91,133.48,126.66,138.68,144.67,139.01,133.29,132.19,132.24,133.25,137.88,136.26,136.41,132.27,133.14,129.4,127.81,129.15,123.27,119.6,126.27,125.81,126.03,125.93,124.01,122.53,120.06,122.26,124.73,125.27,123.28,125.01,124.65,126.9,132.29,133.37,134.12,137.9,141.08,136.39,138.37,135.97,135.84,139.7,139.22,145.51,146.69,142.4,144.89,143.72,137.87,133.44,125.8,129.54,128.47,127.43,127.21,118.85,124.24,127.19,125.35,117.82,117.59,105.58,100.79,104.55,97.89,92.12,78.35,87.46,87.59,86.99,86.77,82.99,79.3,78.4,84.33,88.06,86.16,86.45,85.08,81.61,82.5,84.67,85.17,82.79,77.9,78.99,88.06,85.91,81.85,84.35,83.6,86.64,86.97,90.85,88.77,84.7,83.22,81.59,84.96,85.88,86.58,86.84,88.18,88.03,92.3,96.2,94.62,90.08,88.89,89.84,87.56,86.2,91.43,90.8,91.7,86.53,83.11,82.09,81.44,82.54,83.2,81.18,78.94,80.4,80.83,81.89,80.03,85.56,82.57,83.33,84.83,84.93,81.53,86.51,83.72,84.9,89.05,88.76,86.16,83.47,85.28,86.03,86.87,86.12,86.18,86.18,86.93,84.82,84.06,83.04,83.09,83.76,84.26,83.91,84.1,86.29,89.16,88.42,92.01,93.13,96.47,97.37,94.28,91.17,92.15,89.24,86.54,85.24,85.38,84.29,86.17,87.36,84.4,85.75,85.27,85.06,83.72,82.44,82.11,82.04,82.73,82.44,81.28,74.23,71.61,68.88,63.64,62.2,66.5,66.82,64.96,63.19,66.93,66.82,68.94,71.28,73.98,73.52,72.05,69.71,69.74,73.22,72.46,71.95,69.71,68.11,67.72,71.9,70.5,71.38,75.16,73.67,77.46,80.73,82.34,81.8,81.59,81.94,80.58,77.83,78.04,78.13,76.79,76.92,75.01,77.87,77.29,75.32,75.04,75.52,76.38,77.85,78.12,77.97,75.88,73.96,74.52,76.76,74.2,73.83,73.68,74.51,72.87,71.95,73.63,73.56,73.75,74.04,72.7,73.66,76.01,76.27,75.99,76.3,75.63,76.28,75.4,75.35,74.61,76.02,77.05,77.55]},"soprw":{"t0":"2026-04-20","c":[1.00193,1.00269,1.00159,1.00188,1.00235,1.00149,1.00158,1.00049,1.0004,1.00033,1.00002,0.99667,0.99676,0.99753,0.99817,0.99775,0.99711,0.99645,0.99977,0.99995,1.00019,1.00222,1.0035,1.00508,1.00583,1.00492,1.00507,1.00497,1.00327,1.00241,1.0018,1.00171,1.00142,1.0008,1.00021,0.99885,0.99761,0.99725,0.99695,0.99621,0.99599,0.99606,0.99728,0.99759,0.99716,0.99487,0.99511,0.99545,0.99371,0.98976,0.98663,0.98418,0.98369,0.98218,0.98254,0.98343,0.98511,0.98621,0.98764,0.99023,0.99234,0.99227,0.99252,0.99372,0.99583,0.99583,0.99491,0.99498,0.99761,0.99789,0.99652,0.99542,0.99426,0.9935,0.99345,0.98998,0.98788,0.98694,0.98774,0.99008,0.99227,0.99248,0.99315,0.99526,0.99803,0.99806,0.99829,0.99585,0.99583,0.99585,0.99208,0.99108,0.99126,0.99159,0.99313,0.99277,0.99334,0.99789,1.00007,1.00049,1.00021,1.00027,1.00192,1.00137,1.00053,0.99907,0.99933,0.99946,0.99957,0.99533,0.99504,0.99394,0.99409,0.99328,0.99374,0.99386,0.99714,0.99705,0.99798,0.99767]},"onchain":{"asof":"2026-08-18","mvrv":1.2086,"nupl":0.1726,"puell":0.7493,"rp":53554,"sip_pct":52.5,"diff_dd":-18.27,"sopr24":0.9951,"soprw":0.99754,"rl_7d_usd_b":2.41,"vaneck":"8/12 (18 Aug ChainCheck)","causal":"6/7 votes (18 Aug)"}};
+/*ENDBAKED*/
+</script>
+<script>
+'use strict';
+/* ============ state ============ */
+const S = {
+  btcC: BAKED.btc.c.slice(), solC: BAKED.sol.c.slice(),   // daily closes, last = latest
+  btcT0: BAKED.btc.t0, solT0: BAKED.sol.t0,
+  live: false, lastPx: {btc: null, sol: null}, chg: {btc: null, sol: null},
+  ts: null, funding: {btc: null, sol: null}, diffDD: BAKED.onchain.diff_dd, diffLive: false,
+  oc: BAKED.onchain,
+  ocSrc: 'frozen', ocAsof: BAKED.onchain.asof,   // 'live' | 'manual' | 'frozen'
+  pcts: {mvrv: 16, nupl: 16, puell: 22},          // percentile ranks vs 4y (frozen defaults)
+  hist: {},                                        // 4y histories once loaded
+  vaneck: {count: 8, asof: '18 Aug', src: 'published'},
+  ATH_BTC: 124658.54, ATH_SOL: 261.97,
+  DEADLINE: new Date('2026-11-30T23:59:59Z'),
+};
+const el = id => document.getElementById(id);
+const fmt$ = (v, d=0) => v==null ? '—' : '$' + v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (v, d=1) => v==null ? '—' : (v>0?'+':'') + v.toFixed(d) + '%';
+const last = a => a[a.length-1];
+const avg = a => a.reduce((x,y)=>x+y,0)/a.length;
+const pctRank = (hist, v) => hist.length ? (hist.filter(x => x < v).length / hist.length * 100) : null;
+
+/* ============ signal engine ============ */
+function compute(){
+  const b = S.btcC, s = S.solC, n = b.length, m = s.length;
+  const px = last(b), spx = last(s);
+  const c = {};
+  c.btc = px; c.sol = spx; c.ratio = spx/px;
+  c.ath = Math.max(S.ATH_BTC, ...b);
+  c.dd = (px/c.ath - 1)*100; c.sdd = (spx/Math.max(S.ATH_SOL,...s) - 1)*100;
+  c.mom20 = (px/b[n-21]-1)*100;  c.mom20need = b[n-21];
+  c.mom50 = (px/b[n-51]-1)*100;
+  c.ma50  = avg(b.slice(-50)); c.ma100 = avg(b.slice(-100)); c.ma200 = avg(b.slice(-200));
+  c.low60 = Math.min(...b.slice(n-61, n-1));
+  c.sma200 = avg(s.slice(-200)); c.sma50 = avg(s.slice(-50));
+  const r = i => s[m-1-i] / b[n-1-i];
+  c.rs20 = (c.ratio / r(20) - 1)*100;
+  c.rs50 = (c.ratio / r(50) - 1)*100;
+  c.rsFlipLvl = r(50) * px;
+  c.solTrig = Math.max(c.rsFlipLvl, c.sma200);
+  let st = 0; for (let i = m-1; i >= 0; i--){ if (s[i] > c.solTrig) st++; else break; }
+  c.solStreak = st;
+  c.rp = S.oc.rp;
+  c.mvrvEst = px / c.rp;
+  c.soprW = S.oc.soprw;
+  c.soprOK = c.soprW > 1;
+  c.momOK = c.mom20 > 0;
+  c.tacticalOn = c.soprOK && c.momOK;
+  // live causal capitulation votes (each metric vs its own live 4y 20th percentile)
+  c.votes = [
+    {k:'MVRV',  on: S.pcts.mvrv  != null && S.pcts.mvrv  <= 20, d: S.pcts.mvrv  == null ? 'n/a' : Math.round(S.pcts.mvrv)  + '%ile'},
+    {k:'NUPL',  on: S.pcts.nupl  != null && S.pcts.nupl  <= 20, d: S.pcts.nupl  == null ? 'n/a' : Math.round(S.pcts.nupl)  + '%ile'},
+    {k:'Puell', on: S.pcts.puell != null && S.pcts.puell <= 20, d: S.pcts.puell == null ? 'n/a' : Math.round(S.pcts.puell) + '%ile'},
+    {k:'MinerDiff', on: S.diffDD <= -15, d: S.diffDD.toFixed(1) + '%'},
+    {k:'Drawdown',  on: c.dd <= -35,     d: c.dd.toFixed(1) + '%'},
+  ];
+  c.voteCount = c.votes.filter(v => v.on).length;
+  c.regimeOn = c.voteCount >= 3;
+  c.daysLeft = Math.max(0, Math.ceil((S.DEADLINE - Date.now())/864e5));
+  // tranche conditions — T4 zone follows the live realized price
+  c.t4lo = 1.00 * c.rp; c.t4hi = 1.055 * c.rp; c.washLo = 0.85 * c.rp; c.washHi = 0.90 * c.rp;
+  c.t1 = px >= 58500 && px <= 66500;
+  c.t2dip = px <= 60500 || px < c.low60;
+  c.t2conf = c.tacticalOn;
+  c.t3a = px > c.ma100; c.t3b = px > c.ma200;
+  c.t4 = px <= c.t4hi;
+  c.slow60 = Math.min(...s.slice(m-61, m-1));                 // prior 60 SOL closes, excl today
+  c.s1zoneLo = Math.min(62, c.slow60); c.s1zoneHi = 68;
+  c.s1 = c.regimeOn && ((spx >= c.s1zoneLo && spx <= c.s1zoneHi) || spx < c.slow60);
+  c.s2 = c.solStreak >= 3 && c.rs50 > 0;
+  c.s3 = spx > 87 && c.rs50 > 0;
+  return c;
+}
+
+/* ============ rendering ============ */
+function chip(state, txt){ return `<span class="chip ${state}">${txt}</span>`; }
+function srcChip(){ return chip(S.ocSrc==='live'?'on':(S.ocSrc==='manual'?'info':'wait'), S.ocSrc==='live'?'LIVE':(S.ocSrc==='manual'?'MANUAL':'FROZEN 18 AUG')); }
+function tile(title, val, sub, why, edge){
+  return `<div class="tile" ${edge?`style="border-color:${edge}"`:''}><div class="tt">${title}</div><div class="val">${val}</div><div class="sub">${sub}</div>${why?`<div class="why">${why}</div>`:''}</div>`;
+}
+
+function render(){
+  const c = compute();
+  el('btcP').textContent = fmt$(c.btc); el('solP').textContent = fmt$(c.sol, 2);
+  el('ratioP').textContent = c.ratio.toFixed(6);
+  el('btcDD').textContent = pct(c.dd); el('solDD').textContent = pct(c.sdd);
+  el('btcChg').textContent = pct(S.chg.btc); el('btcChg').className = S.chg.btc>=0?'up':'dn';
+  el('solChg').textContent = pct(S.chg.sol); el('solChg').className = S.chg.sol>=0?'up':'dn';
+
+  const srcTag = {live:'LIVE', manual:'MANUAL', frozen:'FROZEN'}[S.ocSrc];
+  const parts = [];
+  parts.push(`REGIME ${c.regimeOn?'ON':'FADING'} (${c.voteCount}/5 live · VanEck ${S.vaneck.count}/12)`);
+  parts.push(c.tacticalOn ? `TACTICAL ARMED (SOPR ${c.soprW.toFixed(3)})` : `TACTICAL OFF (SOPR ${c.soprW.toFixed(3)} ${srcTag}${c.momOK?'':' · 20d mom '+pct(c.mom20)})`);
+  parts.push(c.s2 ? 'SOL TRIGGER LIVE' : `SOL waits > ${fmt$(c.solTrig,0)}`);
+  el('itxt').textContent = parts.join('  ·  ');
+  el('idot').className = 'ldot ' + (c.tacticalOn ? 'g' : (c.regimeOn ? 'a' : 'r'));
+  el('ocAsof').textContent = S.ocSrc === 'live' ? ('live · ' + S.ocAsof) : S.ocSrc === 'manual' ? 'manual' : '18 Aug (frozen)';
+
+  el('verdicts').innerHTML = [
+    `<div class="vcard">${chip(c.regimeOn?'on':'wait', c.regimeOn?'ACCUMULATE':'WINDOW CLOSING')}<div><b>BTC — strategic layer: ${c.regimeOn?'ON':'fading'}</b><p>Live causal index: <b>${c.voteCount}/5</b> capitulation votes firing (${c.votes.filter(v=>v.on).map(v=>v.k).join(', ')||'none'}); VanEck reference ${S.vaneck.count}/12 (${S.vaneck.asof}). The backtest's edge is buying <i>inside</i> this regime: median +29% (3m) / +37% (6m) from stress entries, 93rd/82nd pct vs random dates. ${c.regimeOn?`Tranche 1 zone $63–65k is live${c.t1?' and price is in it':''}.`:'Votes &lt; 3: finish remaining tranches on pullbacks.'}</p></div></div>`,
+    `<div class="vcard">${chip(c.tacticalOn?'on':'wait', c.tacticalOn?'ARMED':'NOT CONFIRMED')}<div><b>BTC — tactical adds: ${c.tacticalOn?'armed':'off'}</b><p>Needs <span class="term" title="7-day average SOPR back above 1.0">weekly SOPR &gt; 1</span> (now ${c.soprW.toFixed(4)}, ${S.ocSrc==='live'?'live · '+S.ocAsof:S.ocSrc==='manual'?'your manual value':'frozen 18 Aug'}) <b>and</b> 20d momentum &gt; 0 (${pct(c.mom20)} — flips if today closes above ${fmt$(c.mom20need)}). Waiting for this is <i>not</i> required to start Tranche 1 — the backtest showed waiting costs return.</p></div></div>`,
+    `<div class="vcard">${chip(c.s2?'on':(c.s1?'info':'wait'), c.s2?'TRIGGER LIVE':(c.s1?'STARTER ZONE':'WAIT'))}<div><b>SOL — ${c.s2?'core trigger firing':'core waits for its trigger'}</b><p>Buying SOL on BTC capitulation alone was a median −26% trade at 12m. The core waits for sustained closes above <b>${fmt$(c.solTrig,0)}</b> (= 50d relative-strength flip at ${fmt$(c.rsFlipLvl,0)} + 200d MA at ${fmt$(c.sma200,0)}). Streak: <b>${c.solStreak}/3</b> closes above. Gap to trigger: ${pct((c.solTrig/c.sol-1)*100)}.</p></div></div>`,
+  ].join('');
+
+  const voteDots = c.votes.map(v => `<span style="color:${v.on?'var(--green)':'var(--txt3)'}">${v.on?'●':'○'} ${v.k} <span style="color:var(--txt3)">${v.d}</span></span>`).join(' &nbsp;');
+  el('btcTiles').innerHTML = [
+    tile('Capitulation regime ' + chip(c.regimeOn?'on':'off', `${c.voteCount}/5 ${c.regimeOn?'ON':'FADING'}`) + ' ' + srcChip(),
+      `${c.voteCount} / 5`, voteDots + `<br>VanEck reference: ${S.vaneck.count}/12 (${S.vaneck.asof}${S.vaneck.src==='manual'?' · manual':''})`,
+      'The master switch, computed live: each on-chain metric votes when it sits in the bottom 20% of its own trailing 4 years, plus miner-difficulty ≤ −15% and drawdown ≤ −35%. ≥3 votes = accumulation regime. Historically regime days ran +42% median at 6m (78% win).'),
+    tile('Weekly SOPR ' + chip(c.soprOK?'on':'off', c.soprOK?'>1':'<1') + ' ' + srcChip(),
+      c.soprW.toFixed(4), `7-day mean of daily SOPR · ${S.ocSrc==='live'?'bitcoin-data.com · '+S.ocAsof:(S.ocSrc==='manual'?'your manual value':'frozen 18 Aug')}<br>daily ${S.oc.sopr24.toFixed(4)} · reclaim of 1.000 = sellers back in profit`,
+      'Gate for tactical adds only — never for starting. Down-cross = stop adding (it exited all 3 failed 2026 recoveries). Auto-refreshes hourly. <a href="https://bitview.space" target="_blank">cross-check ↗</a>'),
+    tile('20d momentum ' + chip(c.momOK?'on':'off', c.momOK?'POS':'NEG'), pct(c.mom20), `flips positive on a close &gt; ${fmt$(c.mom20need)}<br>50d momentum: ${pct(c.mom50)}`,
+      'Second half of the tactical gate. Together with SOPR &gt; 1 it arms Tranche 2\'s confirmation leg and add-ons.'),
+    tile('Dip trigger (Tranche 2) ' + chip(c.t2dip?'on':'wait', c.t2dip?'IN ZONE':'ARMED'), fmt$(Math.max(60500, c.low60)), `buy zone $58.5–60.5k · fresh 60d low &lt; ${fmt$(c.low60)}<br>current price ${pct((c.btc/60500-1)*100)} above zone top`,
+      'The validated dip rule: a fresh 60-day low (or the June-low retest zone) is the better price for the same regime. If it never fills — the deadline below catches it.'),
+    tile('Trend reclaim (Tranche 3) ' + chip(c.t3b?'on':(c.t3a?'info':'wait'), c.t3b?'>200d':(c.t3a?'>100d':'BELOW')), `${fmt$(c.ma100)} / ${fmt$(c.ma200)}`, `100d / 200d MA (live) · price ${fmt$(c.btc)}<br>50d MA ${fmt$(c.ma50)}`,
+      'Closes above the 100d, then the 200d/$69–70k band with SOPR &gt; 1 = the framework\'s full-risk state. Deploy Tranche 3 there.'),
+    tile('Deadline backstop ' + chip(c.daysLeft>30?'info':'wait', c.daysLeft+'d LEFT'), c.daysLeft + ' days', 'complete accumulation by 30 Nov 2026<br>≈ VanEck Sep–Nov window · 12.7-month avg bear',
+      'Prevents the plan stalling on unfilled limit orders. Whatever hasn\'t filled by the deadline gets bought at market — that rule beat pure dip-waiting in the head-to-head test.'),
+  ].join('');
+
+  const rowsB = [
+    ['T1','25–30%', c.t1&&c.regimeOn?['on','ACTIVE — BUY ZONE']:(c.regimeOn?['info','ACTIVE']:['wait','REGIME FADING']), `at market inside the $58.5–66.5k base range while regime ON (${c.voteCount}/5 ${c.regimeOn?'✓':'✗'}) · now ${fmt$(c.btc)}`,
+     'The regime entry the evidence supports. Expect ~−10% underwater at some point (median episode MAE) — size for that.'],
+    ['T2','~25%', c.t2dip?['on','DIP LIVE']:(c.t2conf?['on','CONFIRM LIVE']:['wait','ARMED']), `dip $58.5–60.5k / fresh 60d low &lt; ${fmt$(c.low60)} — OR — SOPR&gt;1 + 20d mom&gt;0 (${(c.soprOK?1:0)+(c.momOK?1:0)}/2 met)`,
+     'Whichever comes first: the better price, or the recovery confirmation. Hard deadline 30 Nov.'],
+    ['T3','~25%', c.t3b&&c.soprOK?['on','CONDITIONS MET']:(c.t3a?['info','1/2 — ABOVE 100d']:['wait','WAITING']), `closes &gt; ${fmt$(c.ma100)} (100d), then &gt; ${fmt$(c.ma200)} / $69–70k with SOPR &gt; 1`,
+     'Trend reclaim = the "full normal risk" state. It also clears the top of the June–Aug range.'],
+    ['T4','20–25%', c.t4?['on','ZONE HIT']:['wait','RESERVE'], `${fmt$(c.t4lo)}–${fmt$(c.t4hi)} (live realized price ${fmt$(c.rp)} · MVRV 1.00–1.05) · washout ${fmt$(c.washLo)}–${fmt$(c.washHi)}`,
+     'Tail reserve for a macro break — the market\'s own aggregate cost basis, recomputed live. If T3 confirms first, roll this into the confirmation instead.'],
+  ];
+  el('btcTr').innerHTML = trHead() + rowsB.map(r => trRow(r)).join('');
+
+  el('solTiles').innerHTML = [
+    tile('Core trigger level ' + chip(c.sol>c.solTrig?'on':'wait', c.sol>c.solTrig?'ABOVE':'BELOW'), fmt$(c.solTrig, 2),
+      `= max(RS-flip ${fmt$(c.rsFlipLvl,2)}, 200d MA ${fmt$(c.sma200,2)})<br>SOL now ${fmt$(c.sol,2)} · gap ${pct((c.solTrig/c.sol-1)*100)}`,
+      'The tested rule. Waiting for it flipped the median 12m outcome from −26% to +17% and halved the worst case (−73% → −39%). Recomputed live as BTC moves.'),
+    tile('Sustained-close streak ' + chip(c.solStreak>=3?'on':'wait', `${c.solStreak}/3`), c.solStreak + ' closes',
+      `daily closes above ${fmt$(c.solTrig,0)} in a row<br>ask for 3–5, or a held retest`,
+      'One close isn\'t confirmation. The streak counter fills automatically as daily candles close above the trigger.'),
+    tile('SOL/BTC relative strength ' + chip(c.rs50>0?'on':'off', c.rs50>0?'50d POS':'50d NEG'), pct(c.rs50),
+      `50d relative momentum vs BTC · 20d: ${pct(c.rs20)}<br>ratio ${c.ratio.toFixed(6)}`,
+      'SOL only pays when it leads BTC, not just when crypto is cheap. Positive 50d RS is the core requirement; 20d turning first is the early tell.'),
+    tile('Starter dip zone ' + chip(c.s1?'info':'wait', c.s1?'IN ZONE':'OUT'), `${fmt$(c.s1zoneLo,0)}–${fmt$(c.s1zoneHi,0)}`,
+      `support shelf $66–68 · June low $62.20<br>fresh 60d low &lt; ${fmt$(c.slow60,2)} also qualifies · SOL now ${fmt$(c.sol,2)}`,
+      'Optional and small (≤20–25%), only while the BTC regime is ON (checked live). The zone follows the live 60-day low if SOL breaks lower. The backtest doesn\'t support buying SOL before its trigger — this is a concession to the long-term goal.'),
+    tile('Follow-through ' + chip(c.s3?'on':'wait', c.s3?'LIVE':'WAIT'), '$87',
+      `then $98.4 · $114.55 resistances<br>needs 50d RS still positive`,
+      'Final tranche level: $87 breaking and holding confirms the recovery is real. That\'s where the convex right tail historically started.'),
+    tile('Reset rule ' + chip('info','DISCIPLINE'), 'RS < 0', `or a lost ${fmt$(c.solTrig,0)} shelf after entry<br>= stop adding, re-arm`,
+      'This discipline is what produced the −39% historical worst case instead of −73%. If the trigger fails, let it go and wait for the next one.'),
+  ].join('');
+
+  const rowsS = [
+    ['S1','≤20–25%', c.s1?['info','IN ZONE — OPTIONAL']:['wait','OPTIONAL'], `dips to ${fmt$(c.s1zoneLo,0)}–${fmt$(c.s1zoneHi,0)} (or a fresh 60d low &lt; ${fmt$(c.slow60,2)}) while BTC regime is ON (${c.voteCount}/5 ${c.regimeOn?'✓':'✗'})`,
+     'Starter only. Late-bear analogs (Nov 22–Mar 23) justify a toe in — nothing more. Zone floor tracks the live 60-day low.'],
+    ['S2','~50%', c.s2?['on','TRIGGER FIRING']:['wait',`WAIT — ${c.solStreak}/3 ABOVE ${fmt$(c.solTrig,0)}`], `3–5 daily closes &gt; ${fmt$(c.solTrig,0)} with BTC tactical state armed`,
+     'The core. Enters only on the confirmed relative-strength flip + trend reclaim.'],
+    ['S3','~30%', c.s3?['on','LIVE']:['wait','WAIT'], `$87 breaks and holds, 50d RS still positive`,
+     'Follow-through into the convex phase; next lids $98.4 and $114.55.'],
+  ];
+  el('solTr').innerHTML = trHead() + rowsS.map(r => trRow(r)).join('');
+
+  const oc = S.oc, liveTxt = S.ocSrc==='live' ? 'live · '+S.ocAsof : 'frozen 18 Aug';
+  const fu = S.funding.btc;
+  el('ocTiles').innerHTML = [
+    tile('MVRV ' + chip('info', S.pcts.mvrv!=null?Math.round(S.pcts.mvrv)+'TH %ILE':'~16TH %ILE') + ' ' + srcChip(), oc.mvrv.toFixed(3),
+      `${liveTxt} · realized price ${fmt$(oc.rp)}<br>2026 trough ≈1.10 · MVRV 1.0 = ${fmt$(oc.rp)}`,
+      'Market price vs the network\'s average cost basis. ≈1.2 = cheap (bottom fifth of the last 4y) but above true-bottom prints: 2018 = 0.72, 2022 = 0.79, 2020 = 1.36.'),
+    tile('NUPL ' + chip('info', S.pcts.nupl!=null?Math.round(S.pcts.nupl)+'TH %ILE':'~16TH %ILE') + ' ' + srcChip(), oc.nupl.toFixed(3),
+      `${liveTxt} · 7 Jul trough 0.090<br>2018 bottom −0.39 · 2022 bottom −0.26`,
+      'Share of market cap that is unrealized profit. Low + positive = late-bear "hope/capitulation" band; negative = historic washouts.'),
+    tile('Puell multiple ' + chip('info', S.pcts.puell!=null?Math.round(S.pcts.puell)+'TH %ILE':'~22ND %ILE') + ' ' + srcChip(), oc.puell.toFixed(3),
+      `${liveTxt} · miner revenue vs its yearly average<br>bottom-quintile = miner capitulation vote`,
+      'Miners earning ~25% below their yearly norm. Historically a late-bear ingredient, not a sell signal.'),
+    tile('Miner difficulty ' + chip(S.diffDD<=-15?'on':'off', S.diffDD<=-15?'FIRING':'OK') + ' ' + chip(S.diffLive?'on':'wait', S.diffLive?'LIVE':'FROZEN'), S.diffDD.toFixed(1) + '%',
+      `difficulty drawdown from peak · mempool.space<br>vote fires at ≤ −15%`,
+      'A big share of mining machines shut down — weak hands exiting, miner sell pressure fading.'),
+    tile('Funding (BTC perp) ' + chip(fu==null?'wait':(Math.abs(fu)<0.01?'on':'info'), fu==null?'—':(Math.abs(fu)<0.01?'CALM':'ELEVATED')), fu==null?'—':(fu*100).toFixed(4)+'%',
+      `per 8h · Binance ${S.funding.sol!=null?('· SOL '+(S.funding.sol*100).toFixed(4)+'%'):''}<br>near zero = no leverage crowd to flush`,
+      'What perp longs pay shorts. Slightly positive = calm. Deeply negative = panic (contrarian buy ingredient); very high = overheated.'),
+    tile('Realized price ' + srcChip(), fmt$(oc.rp),
+      `the market\'s aggregate cost basis (${liveTxt})<br>T4 zone ${fmt$(oc.rp)}–${fmt$(oc.rp*1.055)} · washout ${fmt$(oc.rp*0.85)}–${fmt$(oc.rp*0.90)}`,
+      'Prior cycles bottomed at or below this line (except 2020). Tranche 4 buys the market at its own break-even — recomputed live.'),
+  ].join('');
+
+  el('rules').innerHTML = [
+    ['🟢','Weekly SOPR reclaims 1 with price above ~$65k → tactical layer arms; accelerate T2/T3.'],
+    ['🔴','Weekly SOPR down-cross after a reclaim → stop tactical adds immediately. Strategic tranches stay.'],
+    ['🟠','Decisive weekly close below ~$58.5k on resumed ETF outflows, or a credit event → freeze tranches; next zone is the live realized price ' + fmt$(S.oc.rp) + ' (historically bottoms reset 20–30% lower on forced selling).'],
+    ['🔵','Live causal votes drop below 3 (or VanEck below 6) with price recovering → window closing; finish remaining tranches on any pullback.'],
+    ['🟣','SOL above ~$82 while BTC still below its 200d MA → honor the SOL trigger (it\'s the tested one) at reduced size.'],
+    ['⏱','30 Nov 2026: whatever hasn\'t filled gets completed. No stalling on unfilled limits.'],
+  ].map(r => `<div class="rule"><span class="ic">${r[0]}</span><span>${r[1]}</span></div>`).join('');
+
+  drawChart('btcChart','btcTip', S.btcC, S.btcT0, [
+    {type:'band', lo:c.t4lo, hi:c.t4hi, color:'rgba(255,184,0,.10)', label:'T4 tail reserve'},
+    {type:'band', lo:58500, hi:60500, color:'rgba(0,229,160,.12)', label:'T2 dip zone'},
+    {type:'line', y:c.ma200, color:'#b06eff', dash:1, label:'200d '+fmt$(c.ma200)},
+    {type:'line', y:c.ma100, color:'#2dd4ff', dash:1, label:'100d '+fmt$(c.ma100)},
+    {type:'line', y:S.oc.rp, color:'#ffb800', dash:1, label:'realized'},
+  ], '#2dd4ff', 0);
+  const solLayers = [
+    {type:'band', lo:c.s1zoneLo, hi:c.s1zoneHi, color:'rgba(0,229,160,.12)', label:'S1 starter zone'},
+    {type:'line', y:c.solTrig, color:'#00e5a0', dash:0, label:'trigger '+fmt$(c.solTrig,0)},
+    {type:'line', y:87, color:'#b06eff', dash:1, label:'S3 $87'},
+  ];
+  if (Math.abs(c.sma200 - c.solTrig)/c.solTrig > 0.012)
+    solLayers.push({type:'line', y:c.sma200, color:'#2dd4ff', dash:1, label:'200d '+fmt$(c.sma200,0)});
+  drawChart('solChart','solTip', S.solC, S.solT0, solLayers, '#b06eff', 2);
+
+  el('foot').innerHTML = `Framework: VanEck 12-indicator Bitcoin Capitulation Check + validated backtests from the 19 Aug 2026 research package. Live feeds: Binance (price, funding), bitcoin-data.com/BGeometrics (SOPR, MVRV, NUPL, Puell, realized price — CORS-proxied if needed), mempool.space (difficulty). Backtest headlines: regime-day entries median +29%/3m · +37%/6m (93rd/82nd pct vs random); waiting for SOPR confirmation dominated in all 12 tested parameter combos; SOL wait-for-trigger flipped median 12m from −26% to +17%. Prices ${S.live?'LIVE':'frozen 19 Aug (feed unavailable)'} · on-chain ${S.ocSrc.toUpperCase()}${S.ocSrc==='live'?' · '+S.ocAsof:''}. Small historical samples; not investment advice — size to survive another −20% without selling.`;
+}
+
+function trHead(){ return `<tr><th>#</th><th>SIZE</th><th>STATUS</th><th>CONDITION / LEVELS</th></tr>`; }
+function trRow([id, size, [st, sttxt], lvl, why]){
+  return `<tr><td class="mono" style="color:var(--txt3)">${id}</td><td class="sz">${size}</td><td>${chip(st, sttxt)}</td><td><span class="lvl">${lvl}</span><div class="why">${why}</div></td></tr>`;
+}
+
+/* ============ chart ============ */
+function drawChart(boxId, tipId, closes, t0, layers, stroke, dec){
+  const box = el(boxId); const W = box.clientWidth || 520, H = 240, padL = 6, padR = 52, padT = 8, padB = 18;
+  const data = closes.slice(-365);
+  const startIdx = closes.length - data.length;
+  const lo0 = Math.min(...data), hi0 = Math.max(...data);
+  const extra = layers.flatMap(l => l.type==='band' ? [l.lo, l.hi] : [l.y]);
+  const lo = Math.min(lo0, ...extra)*0.985, hi = Math.max(hi0, ...extra)*1.015;
+  const X = i => padL + (W-padL-padR) * i/(data.length-1);
+  const Y = v => padT + (H-padT-padB) * (1 - (v-lo)/(hi-lo));
+  const d0 = new Date(t0);
+  const dateOf = i => { const d = new Date(d0); d.setDate(d.getDate() + startIdx + i); return d; };
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">`;
+  for (const l of layers) if (l.type==='band')
+    g += `<rect x="${padL}" y="${Y(l.hi)}" width="${W-padL-padR}" height="${Y(l.lo)-Y(l.hi)}" fill="${l.color}"/><text x="${padL+4}" y="${(Y(l.hi)+Y(l.lo))/2+3}" font-size="8.5" fill="rgba(212,220,232,.5)">${l.label}</text>`;
+  const lls = layers.filter(l => l.type==='line').map(l => ({...l, ly: Y(l.y)+3})).sort((a,b)=>a.ly-b.ly);
+  for (let k=1;k<lls.length;k++) if (lls[k].ly - lls[k-1].ly < 11) lls[k].ly = lls[k-1].ly + 11;
+  for (let k=1;k<=3;k++){ const v = lo + (hi-lo)*k/4, gy = Y(v)+3;
+    const clash = lls.some(l => Math.abs(l.ly - gy) < 11);
+    g += `<line x1="${padL}" y1="${Y(v)}" x2="${W-padR}" y2="${Y(v)}" stroke="rgba(255,255,255,.05)"/>` +
+         (clash ? '' : `<text x="${W-padR+4}" y="${gy}" font-size="8.5" fill="#4a5c72">${v>1000?(v/1000).toFixed(1)+'k':v.toFixed(0)}</text>`); }
+  for (const l of lls)
+    g += `<line x1="${padL}" y1="${Y(l.y)}" x2="${W-padR}" y2="${Y(l.y)}" stroke="${l.color}" stroke-width="1" ${l.dash?'stroke-dasharray="4 4"':''} opacity=".75"/><text x="${W-padR+4}" y="${l.ly}" font-size="8" fill="${l.color}">${l.label.split(' ')[0]}</text>`;
+  let p = '';
+  data.forEach((v,i)=>{ p += (i?'L':'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1) + ' '; });
+  g += `<path d="${p}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+  g += `<circle cx="${X(data.length-1)}" cy="${Y(last(data))}" r="3.5" fill="${stroke}" stroke="#0b0f1a" stroke-width="2"/>`;
+  g += `<line id="${boxId}-ch" x1="0" y1="${padT}" x2="0" y2="${H-padB}" stroke="rgba(255,255,255,.25)" style="display:none"/>`;
+  g += `</svg>`;
+  box.innerHTML = g;
+  const svg = box.firstChild, ch = document.getElementById(boxId+'-ch'), tip = el(tipId);
+  svg.addEventListener('mousemove', e => {
+    const r = svg.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (W/r.width);
+    const i = Math.max(0, Math.min(data.length-1, Math.round((x-padL)/(W-padL-padR)*(data.length-1))));
+    ch.setAttribute('x1', X(i)); ch.setAttribute('x2', X(i)); ch.style.display='block';
+    tip.style.display='block';
+    const bx = box.parentElement.getBoundingClientRect();
+    tip.style.left = Math.min(e.clientX - bx.left + 12, bx.width-130) + 'px';
+    tip.style.top = (e.clientY - bx.top + 10) + 'px';
+    tip.innerHTML = `${dateOf(i).toISOString().slice(0,10)}<br><b>${fmt$(data[i],dec)}</b>`;
+  });
+  svg.addEventListener('mouseleave', ()=>{ ch.style.display='none'; tip.style.display='none'; });
+}
+
+/* ============ glossary ============ */
+const GLOSS = [
+  ['SOPR — Spent Output Profit Ratio', 'Every time bitcoins move on-chain, you can compare the price they were <b>bought</b> at with the price they were <b>spent</b> at. SOPR is that ratio averaged across the day. <b>Above 1</b>: the average coin moved was sold at a profit. <b>Below 1</b>: at a loss. A market grinding along under 1 for weeks = holders capitulating. The <b>weekly SOPR</b> (7-day average) crossing back above 1 is the classic "sellers are no longer underwater" recovery tell. In this plan it is deliberately <i>not</i> the buy signal (waiting for it cost return in every backtest variant) — it gates <i>add-ons</i> and works as a stop-adding signal when lost again.'],
+  ['MVRV — Market Value / Realized Value', 'Market cap divided by "realized cap" — what all coins are worth now vs the price each coin last moved at (≈ the network\'s aggregate <b>cost basis</b>). MVRV 1.2 means the market trades 20% above what holders collectively paid. <b>Below ~1.2</b> = historically cheap; <b>1.0</b> = the market at break-even with its own cost basis (that price is the <b>realized price</b> shown live above — a historical bottom magnet); prior bear-market floors printed 0.72–1.36. High MVRV (3.5+) has marked cycle tops.'],
+  ['NUPL — Net Unrealized Profit/Loss', 'The share of the total market cap that is unrealized (paper) profit. NUPL ~0.2 = modest aggregate paper profit — the "hope/fear" band typical of late bears. Negative NUPL means the average holder is underwater — the deepest capitulations (2018: −0.39, 2022: −0.26) happened there. It moves with MVRV (same underlying data), which is why they aren\'t two independent votes in spirit.'],
+  ['Realized price', 'The average on-chain acquisition price of all coins — the network\'s cost basis, fetched live. Markets have historically bottomed at or below it (except 2020). It anchors Tranche 4: there you are buying at the market\'s own aggregate break-even.'],
+  ['Relative strength (SOL/BTC RS)', 'The SOL price divided by the BTC price, compared to that ratio 50 days ago. Positive = SOL is outperforming BTC over the window. This matters because the backtest shows SOL only pays when it <i>leads</i> the recovery — cheap SOL in a weak tape kept getting cheaper (median −26% at 12m). The dollar level that flips RS positive is recomputed live on this page.'],
+  ['Puell Multiple & difficulty drawdown (miner stress)', 'Puell = daily miner revenue vs its yearly average — ~0.8 means miners earn ~20% below normal. Difficulty drawdown −15%+ means a big share of machines shut down. Miner capitulation is one of the classic late-bear ingredients: weak hands exit, sell pressure from miners fades.'],
+  ['Funding rate', 'What perpetual-futures longs pay shorts every 8 hours (live from Binance). Slightly positive (a few basis points) = calm, no leverage crowd to flush. Deeply negative = panic shorting (a contrarian buy ingredient); very high = overheated longs.'],
+  ['Drawdown & the −35% rule', 'Distance from the all-time high, live. VanEck fires this indicator at ≤−35% regardless of percentile, arguing ETFs make −80% bears unlikely now. Note their honesty caveat: without this override the mid-Aug VanEck count would read 7/12, not 8/12.'],
+  ['The live causal regime index (x/5)', 'A daily-computable version of VanEck\'s idea, validated in the backtest: MVRV, NUPL and Puell each vote when they sit in the bottom 20% of their own trailing 4 years (percentiles computed live in this page from the full fetched history — no look-ahead), plus difficulty ≤ −15% and drawdown ≤ −35%. Three or more votes = capitulation/accumulation regime. VanEck\'s published monthly 8/12 is shown alongside as the reference.'],
+];
+
+/* ============ data feeds ============ */
+const enc = encodeURIComponent;
+const fj = async (u, ms=12000) => { try { const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), ms); const r = await fetch(u, {signal: ctl.signal}); clearTimeout(t); return r.ok ? r.json() : null; } catch { return null; } };
+// direct → CORS proxies, first success wins
+async function fjx(u){
+  let j = await fj(u); if (j) return j;
+  j = await fj('https://api.allorigins.win/raw?url=' + enc(u)); if (j) return j;
+  j = await fj('https://corsproxy.io/?url=' + enc(u)); if (j) return j;
+  return null;
+}
+async function loadKlines(){
+  for (const base of ['https://api.binance.com/api/v3','https://data-api.binance.vision/api/v3','https://fapi.binance.com/fapi/v1']){
+    const [b, s] = await Promise.all([
+      fj(`${base}/klines?symbol=BTCUSDT&interval=1d&limit=430`),
+      fj(`${base}/klines?symbol=SOLUSDT&interval=1d&limit=430`)]);
+    if (b && s && b.length > 300){
+      S.btcC = b.map(k => +k[4]); S.solC = s.map(k => +k[4]);
+      S.btcT0 = new Date(b[0][0]).toISOString().slice(0,10);
+      S.solT0 = new Date(s[0][0]).toISOString().slice(0,10);
+      S.chg.btc = (+b[b.length-1][4] / +b[b.length-2][4] - 1)*100;
+      S.chg.sol = (+s[s.length-1][4] / +s[s.length-2][4] - 1)*100;
+      S.live = true; S.ts = Date.now(); return true;
+    }
+  }
+  const cg = await fjx('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,solana&vs_currencies=usd&include_24hr_change=true');
+  if (cg && cg.bitcoin){ S.btcC[S.btcC.length-1] = cg.bitcoin.usd; S.solC[S.solC.length-1] = cg.solana.usd;
+    S.chg.btc = cg.bitcoin.usd_24h_change; S.chg.sol = cg.solana.usd_24h_change; S.live = true; S.ts = Date.now(); return true; }
+  return false;
+}
+/* ---- live on-chain: bitcoin-data.com (BGeometrics, free) — verified endpoints ---- */
+const BD = 'https://bitcoin-data.com/v1';
+function series(j, key){ // [{d, unixTs, <key>}] -> {dates:[], vals:[]}
+  if (!Array.isArray(j)) j = j ? [j] : [];
+  const out = {dates: [], vals: []};
+  for (const r of j){ const v = parseFloat(r[key]); if (isFinite(v)){ out.dates.push(r.d); out.vals.push(v); } }
+  return out.vals.length ? out : null;
+}
+function dISO(daysAgo){ const d = new Date(Date.now() - daysAgo*864e5); return d.toISOString().slice(0,10); }
+async function loadOnchain(){
+  if (S.ocSrc === 'manual') return;
+  const from4y = dISO(1461), from30 = dISO(30), today = dISO(-1);
+  const [soprJ, mvJ, nuJ, puJ, rpJ] = await Promise.all([
+    fjx(`${BD}/sopr?startday=${from30}&endday=${today}`),
+    fjx(`${BD}/mvrv?startday=${from4y}&endday=${today}`),
+    fjx(`${BD}/nupl?startday=${from4y}&endday=${today}`),
+    fjx(`${BD}/puell-multiple?startday=${from4y}&endday=${today}`),
+    fjx(`${BD}/realized-price/last`),
+  ]);
+  const sopr = series(soprJ, 'sopr');
+  if (sopr && sopr.vals.length >= 7){
+    const w = avg(sopr.vals.slice(-7));
+    if (w > 0.5 && w < 1.5){
+      S.oc = {...S.oc, soprw: w, sopr24: last(sopr.vals)};
+      S.ocSrc = 'live'; S.ocAsof = last(sopr.dates);
+    }
+  }
+  const mv = series(mvJ, 'mvrv');
+  if (mv && mv.vals.length > 300){ S.oc = {...S.oc, mvrv: last(mv.vals)}; S.pcts.mvrv = pctRank(mv.vals, last(mv.vals)); S.hist.mvrv = mv.vals; }
+  const nu = series(nuJ, 'nupl');
+  if (nu && nu.vals.length > 300){ S.oc = {...S.oc, nupl: last(nu.vals)}; S.pcts.nupl = pctRank(nu.vals, last(nu.vals)); }
+  const pu = series(puJ, 'puellMultiple');
+  if (pu && pu.vals.length > 300){ S.oc = {...S.oc, puell: last(pu.vals)}; S.pcts.puell = pctRank(pu.vals, last(pu.vals)); }
+  const rp = series(rpJ, 'realizedPrice');
+  if (rp){ S.oc = {...S.oc, rp: last(rp.vals)}; }
+  else if (mv && mv.vals.length) { S.oc = {...S.oc, rp: last(S.btcC)/last(mv.vals)}; }
+  render();
+}
+async function loadAux(){
+  const dif = await fjx('https://mempool.space/api/v1/mining/hashrate/1y');
+  if (dif && dif.difficulty && dif.difficulty.length){
+    const ds = dif.difficulty.map(x => x.difficulty ?? x[1]).filter(Number.isFinite);
+    if (ds.length){ S.diffDD = (ds[ds.length-1] / Math.max(...ds) - 1)*100; S.diffLive = true; }
+  }
+  const [fb, fs] = await Promise.all([
+    fj('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT'),
+    fj('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=SOLUSDT')]);
+  if (fb && fb.lastFundingRate != null) S.funding.btc = +fb.lastFundingRate;
+  if (fs && fs.lastFundingRate != null) S.funding.sol = +fs.lastFundingRate;
+}
+/* ---- manual overrides (emergency only): ?sopr=1.002&count=8 or the inputs below ---- */
+function applyOverrides(){
+  const q = new URLSearchParams(location.search.slice(1) + '&' + location.hash.replace(/^#/,''));
+  const so = parseFloat(q.get('sopr')), ct = parseInt(q.get('count'));
+  if (isFinite(so) && so > 0.5 && so < 1.5){ S.oc = {...S.oc, soprw: so}; S.ocSrc = 'manual'; S.ocAsof = 'manual'; }
+  if (isFinite(ct) && ct >= 0 && ct <= 12){ S.vaneck = {count: ct, asof: 'manual', src: 'manual'}; }
+}
+function setOverride(){
+  const so = parseFloat(el('inSopr').value), ct = parseInt(el('inCount').value);
+  const parts = [];
+  if (isFinite(so)) parts.push('sopr=' + so);
+  if (isFinite(ct)) parts.push('count=' + ct);
+  location.hash = parts.join('&');
+  if (!parts.length){ S.ocSrc = 'frozen'; loadOnchain(); }
+  applyOverrides(); render();
+}
+function connectWS(){
+  try {
+    const ws = new WebSocket('wss://stream.binance.com:9443/stream?streams=btcusdt@miniTicker/solusdt@miniTicker');
+    ws.onmessage = ev => {
+      const d = JSON.parse(ev.data).data; if (!d) return;
+      const px = +d.c, o = +d.o;
+      if (d.s === 'BTCUSDT'){ S.btcC[S.btcC.length-1] = px; S.chg.btc = (px/o-1)*100; }
+      else { S.solC[S.solC.length-1] = px; S.chg.sol = (px/o-1)*100; }
+      S.live = true; S.ts = Date.now();
+      if (!connectWS._t){ connectWS._t = setTimeout(()=>{ connectWS._t = null; render(); }, 2500); }
+    };
+    ws.onclose = () => setTimeout(connectWS, 8000);
+  } catch(e){}
+}
+
+/* ============ boot ============ */
+el('gloss').innerHTML = GLOSS.map(g => `<details><summary>${g[0]}</summary><div class="body">${g[1]}</div></details>`).join('');
+function tick(){ el('clk').textContent = new Date().toLocaleTimeString('en-GB');
+  el('age').textContent = S.ts ? Math.round((Date.now()-S.ts)/1000)+'s' : 'frozen 19 Aug'; }
+setInterval(tick, 1000); tick();
+applyOverrides();
+render();
+(async () => { await loadKlines(); render(); loadOnchain(); loadAux().then(render); connectWS(); })();
+setInterval(async () => { await loadKlines(); render(); }, 5*60*1000);
+setInterval(loadOnchain, 60*60*1000);
+setInterval(loadAux, 30*60*1000);
+window.addEventListener('resize', () => render());
+
+</script>
+</body>
+</html>
