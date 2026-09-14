@@ -531,7 +531,7 @@
                 <div class="callout-title">Under the Hood (Conceptual)</div>
                 <p>Each validity assessment is derived from:</p>
                 <ul style="margin-top: 12px; margin-bottom: 0; color: var(--text-secondary);">
-                    <li>Multiple rolling windows (short / medium / long horizon) with cross-validation</li>
+                    <li>Past/recent window splits with persistence checks across sub-windows</li>
                     <li>Ensemble statistical tests with internal consistency checks</li>
                     <li>Failure-mode interaction graphs evaluated per episode</li>
                     <li>Historical episode fingerprinting for contextual calibration</li>
@@ -649,10 +649,10 @@
                 <div class="fm-card">
                     <div class="fm-card-header">
                         <span class="fm-code">FM1</span>
-                        <span class="fm-name">Variance Regime Shift</span>
+                        <span class="fm-name">Volatility Regime Shift</span>
                     </div>
                     <p class="fm-description">
-                        Detects changes in volatility structure between historical and recent periods. A significant variance shift indicates that risk models calibrated to historical volatility may be unreliable.
+                        Detects changes in volatility structure between historical and recent periods. A significant volatility shift indicates that risk models calibrated to historical volatility may be unreliable.
                     </p>
                     <div class="fm-impact">
                         <strong>Impact:</strong> Position sizing, risk limits, volatility-based signals
@@ -768,7 +768,7 @@
             
             <h3>Precedence Relationships</h3>
             <p>
-                Bavella maintains a precedence graph that encodes dominance relationships between failure modes:
+                Bavella maintains a precedence graph that encodes five types of relationships between failure modes:
             </p>
             
             <table>
@@ -783,7 +783,7 @@
                     <tr>
                         <td><span class="badge badge-purple">DOMINATES</span></td>
                         <td>If A fires, B is likely a symptom</td>
-                        <td>FM4 → FM1: Structural break causes apparent variance shift</td>
+                        <td>FM4 → FM1, FM2, FM3: Structural break causes apparent downstream shifts</td>
                     </tr>
                     <tr>
                         <td><span class="badge badge-blue">CONDITIONS</span></td>
@@ -793,7 +793,17 @@
                     <tr>
                         <td><span class="badge badge-yellow">AMPLIFIES</span></td>
                         <td>Combined effect worse than sum</td>
-                        <td>FM5 + FM6: Outliers with distribution shift compound risk</td>
+                        <td>FM4 + FM7: Structural break with dependency break is catastrophic</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge badge-red">CONFLICTS</span></td>
+                        <td>Both firing simultaneously warrants investigation</td>
+                        <td>FM1 ↔ FM4: Stable volatility conflicts with structural break detection</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge badge-gray">INVALIDATES</span></td>
+                        <td>If A fires, B's detection is unreliable</td>
+                        <td>FM4 → FM3: Structural break invalidates seasonality detection during break</td>
                     </tr>
                 </tbody>
             </table>
@@ -838,9 +848,9 @@
                 Confidence affects the assessment differently:
             </p>
             <ul>
-                <li><strong>Detection threshold:</strong> Signals below minimum confidence are not reported</li>
-                <li><strong>No severity discount:</strong> Once reported, severity is not reduced by confidence</li>
-                <li><strong>Conservative widening:</strong> Low confidence widens the DEGRADED band</li>
+                <li><strong>Severity-gated detection:</strong> Signals fire when severity exceeds a minimum threshold, regardless of confidence</li>
+                <li><strong>No severity discount:</strong> Once detected, severity is not reduced by confidence</li>
+                <li><strong>Conservative widening:</strong> Low confidence in borderline zones forces downgrade (e.g., a score of 72 with low confidence becomes DEGRADED)</li>
                 <li><strong>Separate tracking:</strong> Validity score and validity confidence are reported independently</li>
             </ul>
             
@@ -892,16 +902,16 @@
                         <td>Small changes could flip the verdict; conclusion is unstable</td>
                     </tr>
                     <tr>
-                        <td>Regime transition in progress</td>
-                        <td>System is between states; current classification may not persist</td>
+                        <td>Unstable test statistic</td>
+                        <td>High variance in the test statistic across the analysis window; result may not be robust</td>
                     </tr>
                     <tr>
-                        <td>Sparse historical analogues</td>
-                        <td>Limited precedent for this failure pattern; recovery estimates uncertain</td>
+                        <td>Low statistical power</td>
+                        <td>Effect size is small relative to sample; detection may miss real shifts</td>
                     </tr>
                     <tr>
-                        <td>Multiple low-severity signals</td>
-                        <td>No clear root cause; degradation is diffuse rather than focused</td>
+                        <td>High noise ratio</td>
+                        <td>Signal quality is poor; test statistic is noisy relative to its variance</td>
                     </tr>
                 </tbody>
             </table>
