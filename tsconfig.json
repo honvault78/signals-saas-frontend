@@ -30,5 +30,11 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "app/components/AnalysisApp - OLD260126.tsx",
+    "app/components/AnalysisApp_OK.tsx",
+    "app/components/AnalysisApp_with_AI.tsx",
+    "app/components/ValidityDashboard_good.tsx"
+  ]
 }
